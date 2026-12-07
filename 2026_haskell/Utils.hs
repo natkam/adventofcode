@@ -1,12 +1,18 @@
 module Utils (counter, rotate) where
 
-import Data.List (sort)
+import Data.List (elemIndex, sort, sortBy)
 import Data.List.NonEmpty (group, head)
+import Data.Map (Map, fromList, toList, union)
+import Data.Ord (comparing)
 
 -- Count the occurrences of all different items in the input list:
 -- input -> [(item, count)]
 counter :: Ord a => [a] -> [(a, Int)]
 counter input = map (\x -> (Data.List.NonEmpty.head x, length x)) (group . sort $ input)
+
+-- counter of occurrences of all elements of `keys` in `input`, with a default of 0
+fullCounter :: Ord a => [a] -> [a] -> [(a, Int)]
+fullCounter keys input = toList $ union (fromList (counter input)) (fromList (zip keys (repeat 0)))
 
 
 -- How to rotate a string by 1 char.
