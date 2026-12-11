@@ -7,7 +7,7 @@ main = do
   let inputs = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???"]
   let correct = 16
 
---  print $ foldl' (+) 0
+  print $ sum $ map solveLine inputs -- 13, because it produces wrong result on "o??v???y"
 
   input <- readFile "04input"
   let line = head (lines input)
@@ -39,9 +39,9 @@ shortestSeq xs prefix =
 stripQs :: [Char] -> [Char]
 stripQs str = dropWhile (== '?') (dropWhileEnd (== '?') str)
 
--- prefix -> rest -> prefix with chars filled where necessary
+-- prefix -> input -> prefix with chars filled where necessary
 getPrefix :: [Char] -> [Char] -> [Char]
-getPrefix prefix rest = takeWhile (/= sentinel) (zipWith getColor (cycle prefix) rest)
+getPrefix prefix input = takeWhile (/= sentinel) (zipWith getColor (cycle prefix) input)
   where
     sentinel = '@' -- signals mismatching chars
     getColor a b
@@ -50,19 +50,30 @@ getPrefix prefix rest = takeWhile (/= sentinel) (zipWith getColor (cycle prefix)
       | a == '?' = b
       | otherwise = sentinel
 
+-- PROBLEM with getPrefix:
+-- `cycle prefix` repeats the same prefix always, and doesn't update it on the run (obviously).
+-- It produces wrong result with e.g. "o??v???y" (2 instead of 5!)
+
+getColor :: Char -> Char -> Char
+getColor a b
+  | a == b = b
+  | b == '?' = a
+  | a == '?' = b
+  | otherwise = '@'
+
 checkSequence :: [Char] -> Int -> Bool
 checkSequence [] _ = False
 checkSequence xs i
   | i > lenxs = error "index out of range"
   | i == lenxs = True -- the whole input is also its own prefix
-  | otherwise = length seq == lenxs - i
+  | otherwise = length seq == lenxs
   where
     lenxs = length xs
-    seq = uncurry getPrefix (splitAt i xs)
+    seq = getPrefix (take i xs) xs
 
 solveLine :: [Char] -> Int
 solveLine line =
   case stripQs line of
     [] -> 1
-    x : [] -> 1
-    xs -> 1 + length (takeWhile not (map (checkSequence xs) [1..(length xs)]))
+    [x] -> 1
+    xs -> 1 + length (takeWhile not (map (checkSequence xs) [1 .. (length xs)]))

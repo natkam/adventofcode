@@ -14,7 +14,6 @@ counter input = map (\x -> (Data.List.NonEmpty.head x, length x)) (group . sort 
 fullCounter :: (Ord a) => [a] -> [a] -> [(a, Int)]
 fullCounter keys input = toList $ union (fromList (counter input)) (fromList (map (,0) keys))
 
-
 -- How to rotate a string by 1 char.
 -- -> see: https://stackoverflow.com/q/16378773
 -- The easier-to-ingest solution would be to take exactly `string lenght` elements
