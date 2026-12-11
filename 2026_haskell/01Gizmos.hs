@@ -2,7 +2,6 @@ module Main where
 
 import Data.List (sortBy)
 import Data.Ord (comparing)
-
 import Utils (counter)
 
 main :: IO ()
