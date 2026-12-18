@@ -4,29 +4,16 @@ import Data.List (dropWhileEnd, elemIndex, stripPrefix)
 
 main :: IO ()
 main = do
-  let inputs = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???"]
-  let correct = 16
-
-  print $ map solveLine inputs
-  print $ sum $ map solveLine inputs
-
   input <- readFile "04input"
   let codes = lines input
+  -- part 1
   print $ sum $ map solveLine codes
-
-  let testLine = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"
-  print $ solveLine testLine
-
+  -- part 2
   print $ solveLine (concat codes)
-
------- For inputs with '?' chars:
 
 getSeq :: [Char] -> [Char] -> Bool
 getSeq prefix [] = True
-getSeq prefix rest =
-  if sentinel `elem` matchedPrefix
-    then False
-    else getSeq matchedPrefix (drop (length prefix) rest)
+getSeq prefix rest = sentinel `notElem` matchedPrefix && getSeq matchedPrefix updatedRest
   where
     sentinel = '@' -- signals mismatching chars
     getColor a b
@@ -35,16 +22,10 @@ getSeq prefix rest =
       | a == '?' = b
       | otherwise = sentinel
     matchedPrefix = zipWith getColor prefix rest
-
--- getColor :: Char -> Char -> Char
--- getColor a b
---  | a == b = b
---  | b == '?' = a
---  | a == '?' = b
---  | otherwise = '@'
+    updatedRest = drop (length prefix) rest
 
 checkSeq :: [Char] -> Int -> Bool
-checkSeq "" _ = False
+checkSeq [] _ = False
 checkSeq input i
   | i > len || i < 1 = error "invalid index i"
   | i == len = True -- the whole input is also its own prefix
@@ -71,7 +52,7 @@ shortestSeq (x : xs) [] = shortestSeq (x : xs) [x]
 shortestSeq xs prefix =
   case stripPrefix prefix xs of
     Nothing -> error "invalid prefix, should not happen"
-    Just "" -> length xs
+    Just [] -> length xs
     Just (y : ys)
       | and (zipWith (==) xs (cycle prefix)) -> length prefix
       | otherwise -> shortestSeq xs (prefix ++ [y])
