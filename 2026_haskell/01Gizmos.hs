@@ -1,6 +1,7 @@
 module Main where
 
 import Data.List (sortBy)
+import qualified Data.Map.Strict as Map
 import Data.Ord (comparing)
 import Utils (counter)
 
@@ -9,14 +10,14 @@ main = do
   input <- readFile "01input"
 
   let ids = map read (lines input) :: [Int]
-  let counted = sortBy (comparing snd) $ counter ids
+  let counted = sortBy (comparing snd) $ Map.toList (counter ids)
 
-  let mostCommon = solve $ drop (length counted - 3) counted
+  let mostCommon = productOfKeys $ take 3 (reverse counted)
   print mostCommon
 
-  let leastCommon = solve $ take 3 counted
+  let leastCommon = productOfKeys $ take 3 counted
   print leastCommon
 
 -- Multiply the first elements of all the tuples in the list
-solve :: [(Int, Int)] -> Int
-solve = foldl (flip ((*) . fst)) 1
+productOfKeys :: [(Int, Int)] -> Int
+productOfKeys = product . map fst

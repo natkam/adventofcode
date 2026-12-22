@@ -1,58 +1,72 @@
+{-# OPTIONS_GHC -Wall #-}
+
 module Main where
 
-import Data.List (dropWhileEnd, elemIndex, stripPrefix)
+import Control.Monad (zipWithM)
+import Data.List (dropWhileEnd, find, stripPrefix)
+import Data.Maybe (fromMaybe)
 
 main :: IO ()
 main = do
-  input <- readFile "04input"
-  let codes = lines input
+  codes <- lines <$> readFile "04input"
   -- part 1
   print $ sum $ map solveLine codes
   -- part 2
   print $ solveLine (concat codes)
 
-getSeq :: [Char] -> [Char] -> Bool
-getSeq prefix [] = True
-getSeq prefix rest = sentinel `notElem` matchedPrefix && getSeq matchedPrefix updatedRest
+-- | Can the @prefix@ (possibly repeated) generate the @rest@?
+-- Whether the consecutive chars of both strings match is determined by `matchColor`.
+checkMatch :: [Char] -> [Char] -> Bool
+checkMatch _ [] = True
+checkMatch prefix rest =
+  case zipWithM matchColor prefix chunk of
+    Nothing -> False
+    Just matched -> checkMatch matched remaining
   where
-    sentinel = '@' -- signals mismatching chars
-    getColor a b
-      | a == b = b
-      | b == '?' = a
-      | a == '?' = b
-      | otherwise = sentinel
-    matchedPrefix = zipWith getColor prefix rest
-    updatedRest = drop (length prefix) rest
+    (chunk, remaining) = splitAt (length prefix) rest
+
+-- | Determines the "combined" value of two chars, treating '?' as a wildcard.
+-- If the chars are not equal and neither is a '?', returns Nothing.
+matchColor :: Char -> Char -> Maybe Char
+matchColor a b
+  | a == b = Just b
+  | a == '?' = Just b
+  | b == '?' = Just a
+  | otherwise = Nothing
 
 checkSeq :: [Char] -> Int -> Bool
 checkSeq [] _ = False
 checkSeq input i
   | i > len || i < 1 = error "invalid index i"
   | i == len = True -- the whole input is also its own prefix
-  | otherwise = uncurry getSeq (splitAt i input)
+  | otherwise = uncurry checkMatch (splitAt i input)
   where
     len = length input
 
 solveLine :: [Char] -> Int
-solveLine line =
-  case stripQs line of
-    [] -> 1
-    [x] -> 1
-    xs -> 1 + length (takeWhile not (map (checkSeq xs) [1 .. (length xs)]))
+solveLine line = fromMaybe 1 (find (checkSeq xs) [1 .. length xs])
   where
-    -- strip the leading and trailing '?' chars from a string
-    stripQs str = dropWhile (== '?') (dropWhileEnd (== '?') str)
+    xs = stripQs line
+
+-- | Strips the leading and trailing '?' chars from a string.
+stripQs :: String -> String
+stripQs = dropWhile (== '?') . dropWhileEnd (== '?')
 
 ------ Works for input strings without any '?' chars
 
--- input -> prefix -> length of the prefix
-shortestSeq :: [Char] -> [Char] -> Int
-shortestSeq [] _ = error "empty input, should not happen"
-shortestSeq (x : xs) [] = shortestSeq (x : xs) [x]
-shortestSeq xs prefix =
+_shortestSeq ::
+  -- | input
+  [Char] ->
+  -- | prefix
+  [Char] ->
+  -- | length of the prefix
+  Int
+_shortestSeq [] _ = error "empty input"
+_shortestSeq input@(x : _) [] = _shortestSeq input [x]
+_shortestSeq xs prefix =
   case stripPrefix prefix xs of
-    Nothing -> error "invalid prefix, should not happen"
+    Nothing -> error "invalid prefix"
     Just [] -> length xs
-    Just (y : ys)
+    Just (y : _)
       | and (zipWith (==) xs (cycle prefix)) -> length prefix
-      | otherwise -> shortestSeq xs (prefix ++ [y])
+      | otherwise -> _shortestSeq xs (prefix ++ [y])
